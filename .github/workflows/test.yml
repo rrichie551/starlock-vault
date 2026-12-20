@@ -1,0 +1,142 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  EXPO_PUBLIC_E2E: '1'
+
+jobs:
+  unit:
+    name: TypeScript and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run check
+
+  android-build:
+    name: Build Android (release APK)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - name: Gradle release build
+        working-directory: android
+        run: ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=x86_64,arm64-v8a
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starlock-android-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+
+  android-emulator:
+    name: Android emulator (${{ matrix.profile }})
+    needs: android-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { profile: pixel_7, api: 34 }
+          - { profile: Nexus 4, api: 30 }
+          - { profile: pixel_tablet, api: 34 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: starlock-android-apk, path: apk }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Run app on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install -r apk/app-release.apk
+            mkdir -p shots
+            maestro test .maestro/smoke.yaml --test-output-dir shots --format junit --output shots/report.xml || (adb logcat -d | grep -iE "ReactNativeJS|AndroidRuntime|FATAL" | tail -200; exit 1)
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ matrix.profile }}-results
+          path: shots
+
+  ios-simulator:
+    name: iOS simulators (iPhone SE, iPhone 16 Pro Max, iPad)
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+      - name: Build for simulator (Release)
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/Starlock.xcworkspace -scheme Starlock -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build \
+            CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 build | tail -40
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Run on simulators
+        run: |
+          set -e
+          APP=ios/build/Build/Products/Release-iphonesimulator/Starlock.app
+          RUNTIME=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform=="iOS" and .isAvailable)] | last | .identifier')
+          echo "Runtime: $RUNTIME"
+          mkdir -p shots
+          status=0
+          for TYPE in iPhone-SE-3rd-generation iPhone-16-Pro-Max iPad-Pro-13-inch-M4; do
+            UDID=$(xcrun simctl create "$TYPE" "com.apple.CoreSimulator.SimDeviceType.$TYPE" "$RUNTIME" || true)
+            if [ -z "$UDID" ]; then echo "::warning::Device type $TYPE not available"; continue; fi
+            xcrun simctl boot "$UDID"
+            xcrun simctl bootstatus "$UDID" -b
+            xcrun simctl install "$UDID" "$APP"
+            if ! maestro --device "$UDID" test .maestro/smoke.yaml --test-output-dir "shots/$TYPE"; then
+              echo "::error::Flow failed on $TYPE"; status=1
+              xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "Starlock"' | tail -150 || true
+            fi
+            xcrun simctl io "$UDID" screenshot "shots/$TYPE/final.png" || true
+            xcrun simctl shutdown "$UDID"
+          done
+          exit $status
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-results
+          path: shots

@@ -15,7 +15,8 @@ export type Prefs = {
 export const DEFAULT_PREFS: Prefs = {
   onboarded: false,
   autoLockSeconds: 0,
-  blockScreenshots: true,
+  // Test builds (EXPO_PUBLIC_E2E=1) allow screenshots so UI tests can capture the screen.
+  blockScreenshots: process.env.EXPO_PUBLIC_E2E !== '1',
   offerDeleteOriginals: true,
   firstOpenAt: 0,
   opens: 0,

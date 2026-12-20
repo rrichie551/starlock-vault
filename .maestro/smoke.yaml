@@ -1,0 +1,113 @@
+# Full user journey on a simulator/emulator: create a vault by drawing, add a note, lock,
+# check a second pattern opens a separate empty vault, reopen the first, open the paywall.
+appId: com.starlockvault.app
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "onboarding-next"
+    timeout: 30000
+- takeScreenshot: 01-onboarding
+- tapOn:
+    id: "onboarding-next"
+- tapOn:
+    id: "onboarding-next"
+- tapOn:
+    id: "onboarding-next"
+- assertVisible: "Draw your pattern"
+- takeScreenshot: 02-draw-pattern
+# Row 2 of the grid: dots 4-7 (sliding over a row picks up every dot on it)
+- swipe:
+    from:
+      id: "dot-4"
+    direction: RIGHT
+    duration: 900
+- extendedWaitUntil:
+    visible: ".*Draw the same pattern again.*"
+    timeout: 5000
+- swipe:
+    from:
+      id: "dot-4"
+    direction: RIGHT
+    duration: 900
+- extendedWaitUntil:
+    visible:
+      id: "empty-vault"
+    timeout: 30000
+- takeScreenshot: 03-empty-vault
+- tapOn:
+    id: "add-button"
+- takeScreenshot: 04-add-sheet
+- tapOn:
+    id: "add-note"
+- tapOn:
+    id: "note-title"
+- inputText: "Bank codes"
+- tapOn:
+    id: "note-body"
+- inputText: "backup 1234"
+- hideKeyboard
+- tapOn:
+    id: "note-save"
+- extendedWaitUntil:
+    visible:
+      id: "tile-Bank codes"
+    timeout: 15000
+- takeScreenshot: 05-vault-with-note
+- tapOn:
+    id: "lock-button"
+- assertVisible:
+    id: "lock-pad"
+- assertNotVisible: "Bank codes"
+- takeScreenshot: 06-lock
+# A different pattern (row 3: dots 8-11) opens a separate, empty vault
+- swipe:
+    from:
+      id: "dot-8"
+    direction: RIGHT
+    duration: 900
+- extendedWaitUntil:
+    visible:
+      id: "empty-vault"
+    timeout: 30000
+- assertNotVisible: "Bank codes"
+- tapOn:
+    id: "lock-button"
+# The first pattern reopens the first vault, and the note decrypts
+- swipe:
+    from:
+      id: "dot-4"
+    direction: RIGHT
+    duration: 900
+- extendedWaitUntil:
+    visible:
+      id: "tile-Bank codes"
+    timeout: 30000
+- tapOn:
+    id: "tile-Bank codes"
+- assertVisible: "backup 1234"
+- takeScreenshot: 07-note-decrypted
+- tapOn: "Back"
+# Free plan: adding files opens the paywall
+- tapOn:
+    id: "add-button"
+- tapOn:
+    id: "add-files"
+- extendedWaitUntil:
+    visible:
+      id: "paywall-buy"
+    timeout: 10000
+- takeScreenshot: 08-paywall
+- tapOn:
+    id: "plan-annual"
+- assertVisible: "Continue with Yearly"
+- tapOn:
+    id: "paywall-close"
+- assertVisible:
+    id: "vault-grid"
+- tapOn:
+    id: "settings-button"
+- assertVisible: "Settings"
+- takeScreenshot: 09-settings

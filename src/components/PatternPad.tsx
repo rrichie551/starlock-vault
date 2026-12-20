@@ -74,8 +74,7 @@ export function PatternPad({
   return (
     <View
       testID={testID}
-      accessible
-      accessibilityLabel="Pattern grid. Draw a line through at least four dots."
+      accessibilityHint="Pattern grid. Draw a line through at least four dots."
       onLayout={onLayout}
       pointerEvents={disabled ? 'none' : 'box-only'}
       style={{ width: size, height: size, alignSelf: 'center' }}
@@ -113,6 +112,11 @@ export function PatternPad({
           );
         })}
       </Svg>
+      {/* Invisible markers at each dot so UI tests can find and drag between dots. */}
+      {Array.from({ length: GRID * GRID }, (_, d) => {
+        const c = dotCenter(d, size);
+        return <View key={`m${d}`} testID={`dot-${d}`} collapsable={false} pointerEvents="none" style={{ position: 'absolute', left: c.x - 6, top: c.y - 6, width: 12, height: 12 }} />;
+      })}
     </View>
   );
 }

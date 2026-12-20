@@ -90,7 +90,8 @@
       "expo-sharing",
       "expo-image",
       "expo-video",
-      "expo-asset"
+      "expo-asset",
+      "expo-font"
     ],
     "extra": {
       "eas": {

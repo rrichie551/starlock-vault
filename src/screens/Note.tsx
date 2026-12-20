@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { canAdd, fromUtf8, utf8 } from '../core';
 import { useApp } from '../state/AppContext';
 import { Button, Header, IconButton, Screen } from '../ui/kit';
-import { colors, space } from '../ui/theme';
+import { colors, fonts, space } from '../ui/theme';
 
 export default function Note({ id }: { id?: string }) {
   const { vault, back, refresh, isPro, navigate } = useApp();
@@ -82,6 +82,6 @@ export default function Note({ id }: { id?: string }) {
 }
 
 const st = StyleSheet.create({
-  title: { color: colors.text, fontSize: 22, fontWeight: '700', paddingVertical: space(2), borderBottomWidth: 1, borderBottomColor: colors.line },
+  title: { fontFamily: fonts.serif, color: colors.text, fontSize: 30, paddingVertical: space(2), borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   body: { flex: 1, color: colors.text, fontSize: 16, lineHeight: 23, fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }) },
 });

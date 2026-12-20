@@ -5,16 +5,19 @@ import { PRO_FEATURES, type ProFeature } from '../core';
 import { purchase, restore, type Plan, type PlanKind } from '../purchases';
 import { useApp } from '../state/AppContext';
 import { Button, IconButton, Screen } from '../ui/kit';
-import { Icon, Logo } from '../ui/Icon';
-import { colors, radius, space } from '../ui/theme';
+import { Icon } from '../ui/Icon';
+import { colors, fonts, radius, space, text } from '../ui/theme';
 import { LINKS } from '../config/links';
 
-const HEADLINE: Partial<Record<ProFeature, string>> = {
-  unlimited: 'Keep adding to your vault',
-  videos: 'Hide videos too',
-  files: 'Lock away IDs, PDFs and keys',
-  faceId: 'Open your vault with a glance',
-  backup: 'Never lose your vault',
+// Opened only when the person asks for something Pro or taps a Pro card. Always closeable,
+// lifetime first, and the price and renewal terms in plain words.
+
+const HEADLINE: Partial<Record<ProFeature, [string, string]>> = {
+  unlimited: ['Room for', 'everything.'],
+  videos: ['Keep videos', 'private too.'],
+  files: ['IDs, PDFs and keys,', 'locked away.'],
+  faceId: ['Open it with', 'a glance.'],
+  backup: ['Never lose', 'your vault.'],
 };
 
 export function planLabel(kind: PlanKind) {
@@ -34,15 +37,16 @@ export function planDetail(p: Plan, all: Plan[]) {
 export default function Paywall({ feature, source }: { feature?: ProFeature; source: string }) {
   const { plans, back, isPro, setPrefs } = useApp();
   const insets = useSafeAreaInsets();
-  const compact = useWindowDimensions().height < 760;
-  const tiny = useWindowDimensions().height < 680;
+  const { height } = useWindowDimensions();
+  const compact = height < 760;
   const sorted = [...plans].sort((a, b) => ['lifetime', 'annual', 'weekly'].indexOf(a.kind) - ['lifetime', 'annual', 'weekly'].indexOf(b.kind));
   const [pick, setPick] = useState<PlanKind>('lifetime');
   const [busy, setBusy] = useState(false);
   const chosen = sorted.find((p) => p.kind === pick) ?? sorted[0];
+  const [h1, h2] = (feature && HEADLINE[feature]) || ['Everything private,', 'in one place.'];
 
   useEffect(() => {
-    if (source === 'launch') setPrefs({ sawLaunchPaywall: true });
+    if (source === 'launch' || source === 'card') setPrefs({ sawLaunchPaywall: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -64,7 +68,7 @@ export default function Paywall({ feature, source }: { feature?: ProFeature; sou
     setBusy(true);
     const ok = await restore();
     setBusy(false);
-    Alert.alert(ok ? 'Pro restored' : 'Nothing to restore', ok ? 'Welcome back.' : 'We couldn\u2019t find an earlier Pro purchase for this Apple ID or Google account.');
+    Alert.alert(ok ? 'Pro restored' : 'Nothing to restore', ok ? 'Welcome back.' : 'We couldn\u2019t find an earlier Pro purchase for this account.');
   };
 
   const sub = chosen && chosen.kind !== 'lifetime';
@@ -74,64 +78,50 @@ export default function Paywall({ feature, source }: { feature?: ProFeature; sou
     <Screen style={{ paddingTop: insets.top }}>
       <View style={st.top}>
         <IconButton testID="paywall-close" name="close" label="Close" onPress={back} color={colors.muted} />
-        <Pressable onPress={doRestore} accessibilityRole="button"><Text style={st.restore}>Restore</Text></Pressable>
+        <Pressable onPress={doRestore} accessibilityRole="button" hitSlop={8}><Text style={st.restore}>Restore</Text></Pressable>
       </View>
       <ScrollView contentContainerStyle={{ paddingHorizontal: space(6), paddingBottom: space(4) }}>
-        <View style={{ alignItems: 'center' }}>
-          {compact ? null : <Logo size={64} />}
-          <Text style={[st.kicker, compact && { marginTop: 0 }]}>STARLOCK PRO</Text>
-          <Text style={[st.title, tiny && { fontSize: 22 }]} testID="paywall-title">{(feature && HEADLINE[feature]) || 'Everything private, all in one place'}</Text>
+        <Text style={[text.caps, { color: colors.accent, marginTop: compact ? 0 : space(4) }]}>STARLOCK PRO</Text>
+        <Text style={[st.title, compact && { fontSize: 32, lineHeight: 36 }]} testID="paywall-title">{h1}{'\n'}<Text style={st.titleAccent}>{h2}</Text></Text>
+        <View style={[st.features, compact && { marginVertical: space(4), gap: space(1.5) }]}>
+          {PRO_FEATURES.map((f) => (
+            <View key={f.key} style={st.feature}>
+              <Icon name="check" size={16} color={f.key === feature ? colors.accent : colors.muted} />
+              <Text style={[st.fTitle, f.key === feature && { color: colors.text }]}>{f.title}</Text>
+            </View>
+          ))}
         </View>
-        {compact ? (
-          <View style={st.chips}>
-            {PRO_FEATURES.map((f) => (
-              <View key={f.key} style={[st.chip, f.key === feature && { borderColor: colors.gold }]}>
-                <Icon name="check" size={14} color={colors.gold} />
-                <Text style={st.chipText}>{f.title}</Text>
-              </View>
-            ))}
-          </View>
-        ) : (
-          <View style={st.features}>
-            {PRO_FEATURES.map((f) => (
-              <View key={f.key} style={st.feature}>
-                <View style={[st.check, f.key === feature && { backgroundColor: colors.gold }]}><Icon name="check" size={16} color={f.key === feature ? '#1A1300' : colors.gold} /></View>
-                <View style={{ flex: 1 }}>
-                  <Text style={st.fTitle}>{f.title}</Text>
-                  <Text style={st.fDetail}>{f.detail}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        )}
-        <View style={{ gap: space(3) }}>
+        <View style={{ gap: space(2.5) }}>
           {sorted.map((p) => {
             const on = p.kind === pick;
             return (
-              <Pressable key={p.kind} testID={`plan-${p.kind}`} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setPick(p.kind)} style={[st.plan, on && st.planOn, tiny && { paddingVertical: space(3) }]}>
+              <Pressable key={p.kind} testID={`plan-${p.kind}`} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setPick(p.kind)} style={[st.plan, on && st.planOn, compact && { paddingVertical: space(3) }]}>
                 <View style={[st.radio, on && st.radioOn]}>{on ? <View style={st.radioDot} /> : null}</View>
                 <View style={{ flex: 1 }}>
-                  <Text style={st.planName}>{planLabel(p.kind)}</Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(2) }}>
+                    <Text style={st.planName}>{planLabel(p.kind)}</Text>
+                    {p.kind === 'lifetime' ? <Text style={st.tag}>BEST VALUE</Text> : null}
+                  </View>
                   <Text style={st.planDetail}>{planDetail(p, sorted)}</Text>
                 </View>
                 <Text style={st.planPrice}>{p.price}</Text>
-                {p.kind === 'lifetime' ? <View style={st.tag}><Text style={st.tagText}>BEST VALUE</Text></View> : null}
               </Pressable>
             );
           })}
         </View>
       </ScrollView>
-      <View style={{ paddingHorizontal: space(6), paddingBottom: insets.bottom + space(3), gap: space(2) }}>
+      <View style={{ paddingHorizontal: space(6), paddingBottom: insets.bottom + space(3), paddingTop: space(2), gap: space(2) }}>
         <Button testID="paywall-buy" title={chosen?.kind === 'lifetime' ? `Unlock forever for ${chosen.price}` : `Continue with ${planLabel(chosen?.kind ?? 'annual')}`} onPress={buy} busy={busy} />
         <Text style={st.legal}>
           {sub
-            ? `${chosen.price} per ${chosen.kind === 'annual' ? 'year' : 'week'}, charged to your ${store}. Renews automatically unless cancelled at least 24 hours before the end of the period. Manage or cancel in your account settings.`
-            : `One payment of ${chosen?.price ?? ''}, charged to your ${store}. No subscription.`}
+            ? `${chosen.price} per ${chosen.kind === 'annual' ? 'year' : 'week'}, charged to your ${store}. Renews automatically unless cancelled at least 24 hours before the period ends. Cancel any time in your account settings.`
+            : `One payment of ${chosen?.price ?? ''} to your ${store}. No subscription, nothing renews.`}
         </Text>
         <View style={st.links}>
           <Text style={st.link} onPress={() => Linking.openURL(LINKS.terms)}>Terms</Text>
           <Text style={st.link} onPress={() => Linking.openURL(LINKS.privacy)}>Privacy</Text>
           {Platform.OS === 'ios' ? <Text style={st.link} onPress={() => Linking.openURL(LINKS.appleEula)}>EULA</Text> : null}
+          <Text style={st.link} onPress={back}>Not now</Text>
         </View>
       </View>
     </Screen>
@@ -139,29 +129,24 @@ export default function Paywall({ feature, source }: { feature?: ProFeature; sou
 }
 
 const st = StyleSheet.create({
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(3), minHeight: 48 },
-  restore: { color: colors.muted, fontSize: 15, fontWeight: '600', padding: space(2) },
-  kicker: { color: colors.gold, fontSize: 13, fontWeight: '800', letterSpacing: 2, marginTop: space(4) },
-  title: { color: colors.text, fontSize: 28, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5, marginTop: space(2) },
-  features: { marginVertical: space(6), gap: space(3) },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2), justifyContent: 'center', marginVertical: space(4) },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
-  chipText: { color: colors.text, fontSize: 13, fontWeight: '600' },
+  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space(3), minHeight: 50 },
+  restore: { fontFamily: fonts.medium, color: colors.muted, fontSize: 15, padding: space(2) },
+  title: { ...text.display, marginTop: space(2) },
+  titleAccent: { fontFamily: fonts.serifItalic, color: colors.accent },
+  features: { marginVertical: space(7), gap: space(3) },
   feature: { flexDirection: 'row', gap: space(3), alignItems: 'center' },
-  check: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
-  fTitle: { color: colors.text, fontSize: 16, fontWeight: '600' },
-  fDetail: { color: colors.muted, fontSize: 13, marginTop: 1 },
-  plan: { flexDirection: 'row', alignItems: 'center', gap: space(3), padding: space(4), borderRadius: radius.lg, borderWidth: 2, borderColor: colors.line, backgroundColor: colors.surface },
-  planOn: { borderColor: colors.gold, backgroundColor: '#1F2448' },
-  radio: { width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
-  radioOn: { borderColor: colors.gold },
-  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.gold },
-  planName: { color: colors.text, fontSize: 17, fontWeight: '700' },
-  planDetail: { color: colors.muted, fontSize: 13, marginTop: 2 },
-  planPrice: { color: colors.text, fontSize: 17, fontWeight: '700' },
-  tag: { position: 'absolute', top: -10, right: 16, backgroundColor: colors.gold, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
-  tagText: { color: '#1A1300', fontSize: 10, fontWeight: '800', letterSpacing: 1 },
-  legal: { color: colors.faint, fontSize: 11, lineHeight: 15, textAlign: 'center' },
+  fTitle: { fontFamily: fonts.medium, color: colors.muted, fontSize: 15, flexShrink: 1 },
+  fDetail: { fontFamily: fonts.regular, color: colors.faint, fontSize: 13 },
+  plan: { flexDirection: 'row', alignItems: 'center', gap: space(3.5), paddingVertical: space(4), paddingHorizontal: space(4), borderRadius: radius.lg, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.bg2 },
+  planOn: { borderColor: colors.accent, backgroundColor: colors.surface },
+  radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: colors.faint, alignItems: 'center', justifyContent: 'center' },
+  radioOn: { borderColor: colors.accent },
+  radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent },
+  planName: { fontFamily: fonts.semibold, color: colors.text, fontSize: 16 },
+  planDetail: { ...text.small, marginTop: 2 },
+  planPrice: { fontFamily: fonts.semibold, color: colors.text, fontSize: 16 },
+  tag: { fontFamily: fonts.semibold, color: colors.accent, fontSize: 10, letterSpacing: 1.2 },
+  legal: { ...text.small, fontSize: 11, lineHeight: 15, color: colors.faint, textAlign: 'center' },
   links: { flexDirection: 'row', justifyContent: 'center', gap: space(5) },
-  link: { color: colors.muted, fontSize: 12, textDecorationLine: 'underline', paddingVertical: 4 },
+  link: { fontFamily: fonts.regular, color: colors.muted, fontSize: 12, paddingVertical: 4 },
 });

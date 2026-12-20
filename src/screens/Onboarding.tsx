@@ -5,18 +5,20 @@ import { isValidPattern, MIN_DOTS, patternStrength, samePattern } from '../core'
 import { PatternPad } from '../components/PatternPad';
 import { useApp } from '../state/AppContext';
 import { Button, Screen } from '../ui/kit';
-import { Icon, Logo, type IconName } from '../ui/Icon';
-import { colors, space } from '../ui/theme';
+import { Logo } from '../ui/Icon';
+import { colors, fonts, space, text } from '../ui/theme';
 
-const SLIDES: { icon: IconName; title: string; body: string }[] = [
-  { icon: 'star', title: 'Draw a pattern.\nOpen a vault.', body: 'Starlock keeps your private photos, videos, IDs and notes encrypted on this phone.' },
-  { icon: 'grid', title: 'Every pattern is its own vault', body: 'There is no wrong pattern. Each one opens a separate vault, so nobody can tell what you keep, or how much.' },
-  { icon: 'shield', title: 'Nothing leaves your phone', body: 'No account, no cloud, no servers. Your files are encrypted on the device, and only your pattern opens them. We can\u2019t see them, and we can\u2019t recover them.' },
+const SLIDES: { kicker: string; title: string; accent: string; body: string }[] = [
+  { kicker: 'STARLOCK', title: 'Draw a pattern.', accent: 'Open a vault.', body: 'A quiet place on your phone for the photos, IDs and notes that shouldn\u2019t live in your camera roll.' },
+  { kicker: 'NO WRONG PATTERN', title: 'Every pattern is', accent: 'its own vault.', body: 'Each pattern opens a separate vault. Nothing shows how many exist or what they hold.' },
+  { kicker: 'ONLY ON THIS PHONE', title: 'No account.', accent: 'No cloud.', body: 'Everything is encrypted on your phone. We can\u2019t see it, and we can\u2019t reset a forgotten pattern, so keep yours somewhere safe.' },
 ];
 
 export function padSize(width: number, height: number) {
-  return Math.round(Math.max(220, Math.min(width - 56, height * 0.46, 420)));
+  return Math.round(Math.max(220, Math.min(width - 64, height * 0.46, 400)));
 }
+
+const START = `Draw a pattern through at least ${MIN_DOTS} dots`;
 
 export default function Onboarding() {
   const { openWithPattern, setPrefs, opening } = useApp();
@@ -24,26 +26,28 @@ export default function Onboarding() {
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState(0);
   const [first, setFirst] = useState<number[] | null>(null);
-  const [msg, setMsg] = useState<{ text: string; tone: 'normal' | 'error' | 'success' }>({ text: `Draw a pattern through at least ${MIN_DOTS} dots`, tone: 'normal' });
+  const [msg, setMsg] = useState<{ text: string; tone: 'normal' | 'error' | 'success' }>({ text: START, tone: 'normal' });
+  const pad = { paddingTop: insets.top + space(8), paddingBottom: insets.bottom + space(5), paddingHorizontal: space(7) };
 
   if (step < SLIDES.length) {
     const sl = SLIDES[step];
     return (
-      <Screen style={{ paddingTop: insets.top + space(6), paddingBottom: insets.bottom + space(5), paddingHorizontal: space(6) }}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
-          {step === 0 ? <Logo size={88} /> : <View style={st.bubble}><Icon name={sl.icon} size={40} color={colors.gold} /></View>}
-          <Text style={st.title} testID="onboarding-title">{sl.title}</Text>
+      <Screen key={step} style={pad}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'flex-end', paddingBottom: space(10) }}>
+          <Logo size={52} plain />
+          <Text style={[text.caps, { marginTop: space(10), color: colors.accent }]}>{sl.kicker}</Text>
+          <Text style={st.title} testID="onboarding-title">{sl.title}{'\n'}<Text style={st.titleAccent}>{sl.accent}</Text></Text>
           <Text style={st.body}>{sl.body}</Text>
         </ScrollView>
-        <View style={st.dots}>
-          {SLIDES.map((_, i) => <View key={i} style={[st.dot, i === step && st.dotOn]} />)}
+        <View style={st.progress}>
+          {SLIDES.map((_, i) => <View key={i} style={[st.seg, i <= step && st.segOn]} />)}
         </View>
-        <Button testID="onboarding-next" title={step === SLIDES.length - 1 ? 'Create my first vault' : 'Continue'} onPress={() => setStep(step + 1)} />
+        <Button testID="onboarding-next" title={step === SLIDES.length - 1 ? 'Create my vault' : 'Continue'} onPress={() => setStep(step + 1)} />
       </Screen>
     );
   }
 
-  const size = padSize(width, height - insets.top - insets.bottom - 220);
+  const size = padSize(width, height - insets.top - insets.bottom - 240);
 
   const onPattern = async (p: number[]) => {
     if (!isValidPattern(p)) {
@@ -52,8 +56,7 @@ export default function Onboarding() {
     }
     if (!first) {
       setFirst(p);
-      const strength = patternStrength(p);
-      setMsg({ text: strength === 'weak' ? 'Easy to guess. Draw the same pattern again to confirm, or tap Start over for a longer one.' : 'Draw the same pattern again to confirm', tone: 'normal' });
+      setMsg({ text: patternStrength(p) === 'weak' ? 'Easy to guess. Draw the same pattern again to confirm, or start over for a longer one.' : 'Draw the same pattern again to confirm', tone: 'normal' });
       return;
     }
     if (!samePattern(first, p)) {
@@ -67,26 +70,30 @@ export default function Onboarding() {
   };
 
   return (
-    <Screen style={{ paddingTop: insets.top + space(6), paddingBottom: insets.bottom + space(5), paddingHorizontal: space(6), justifyContent: 'space-between' }}>
+    <Screen style={[pad, { justifyContent: 'space-between' }]}>
       <View>
-        <Text style={st.title}>{first ? 'Confirm your pattern' : 'Draw your pattern'}</Text>
-        <Text style={[st.body, { color: msg.tone === 'error' ? colors.danger : colors.muted }]} testID="pattern-message">{msg.text}</Text>
+        <Text style={st.setupTitle}>{first ? 'Once more' : 'Draw your pattern'}</Text>
+        <Text style={[st.body, { marginTop: space(2), color: msg.tone === 'error' ? colors.danger : colors.muted }]} testID="pattern-message">{msg.text}</Text>
       </View>
       <PatternPad testID="pattern-pad" size={size} onComplete={onPattern} disabled={opening} tone={msg.tone} />
-      <View style={{ gap: space(2) }}>
-        <Text style={st.note}>Write your pattern down somewhere safe. If you forget it, nobody can open that vault, including us.</Text>
-        {first ? <Button kind="ghost" title="Start over" onPress={() => { setFirst(null); setMsg({ text: `Draw a pattern through at least ${MIN_DOTS} dots`, tone: 'normal' }); }} /> : null}
+      <View style={{ gap: space(1) }}>
+        {first ? (
+          <Button kind="ghost" title="Start over" onPress={() => { setFirst(null); setMsg({ text: START, tone: 'normal' }); }} />
+        ) : (
+          <Text style={st.note}>Write it down somewhere safe. Nobody can reset it, including us.</Text>
+        )}
       </View>
     </Screen>
   );
 }
 
 const st = StyleSheet.create({
-  bubble: { width: 88, height: 88, borderRadius: 24, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
-  title: { color: colors.text, fontSize: 30, fontWeight: '800', letterSpacing: -0.5, marginTop: space(6) },
-  body: { color: colors.muted, fontSize: 17, lineHeight: 24, marginTop: space(3) },
-  note: { color: colors.faint, fontSize: 13, lineHeight: 18, textAlign: 'center' },
-  dots: { flexDirection: 'row', gap: 8, justifyContent: 'center', marginVertical: space(5) },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.line },
-  dotOn: { backgroundColor: colors.gold, width: 22 },
+  title: { ...text.display, marginTop: space(3) },
+  titleAccent: { fontFamily: fonts.serifItalic, color: colors.accent },
+  setupTitle: { ...text.title },
+  body: { ...text.body, fontSize: 17, lineHeight: 26, marginTop: space(4), maxWidth: 440 },
+  note: { ...text.small, color: colors.faint, textAlign: 'center' },
+  progress: { flexDirection: 'row', gap: 6, marginBottom: space(6) },
+  seg: { flex: 1, height: 2, borderRadius: 1, backgroundColor: colors.line },
+  segOn: { backgroundColor: colors.accent },
 });

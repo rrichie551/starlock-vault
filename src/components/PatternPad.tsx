@@ -68,7 +68,7 @@ export function PatternPad({
     }, 250);
   }, [onComplete]);
 
-  const lineColor = tone === 'error' ? colors.danger : tone === 'success' ? colors.success : colors.gold;
+  const lineColor = tone === 'error' ? colors.danger : tone === 'success' ? colors.success : colors.accent;
   const last = path.length ? dotCenter(path[path.length - 1], size) : null;
 
   return (
@@ -96,18 +96,18 @@ export function PatternPad({
         {path.slice(1).map((d, i) => {
           const a = dotCenter(path[i], size);
           const b = dotCenter(d, size);
-          return <Line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={lineColor} strokeWidth={size / 70} strokeLinecap="round" opacity={0.9} />;
+          return <Line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={lineColor} strokeWidth={Math.max(2, size / 140)} strokeLinecap="round" opacity={0.85} />;
         })}
         {last && finger ? (
-          <Line x1={last.x} y1={last.y} x2={finger.x} y2={finger.y} stroke={lineColor} strokeWidth={size / 90} strokeLinecap="round" opacity={0.5} />
+          <Line x1={last.x} y1={last.y} x2={finger.x} y2={finger.y} stroke={lineColor} strokeWidth={Math.max(1.5, size / 180)} strokeLinecap="round" opacity={0.35} />
         ) : null}
         {Array.from({ length: GRID * GRID }, (_, d) => {
           const c = dotCenter(d, size);
           const on = path.includes(d);
           return (
             <React.Fragment key={d}>
-              {on ? <Circle cx={c.x} cy={c.y} r={size / 22} fill={lineColor} opacity={0.18} /> : null}
-              <Circle cx={c.x} cy={c.y} r={on ? size / 45 : size / 60} fill={on ? lineColor : colors.faint} />
+              {on ? <Circle cx={c.x} cy={c.y} r={size / 20} fill={lineColor} opacity={0.1} /> : null}
+              <Circle cx={c.x} cy={c.y} r={on ? size / 52 : size / 90} fill={on ? lineColor : colors.muted} opacity={on ? 1 : 0.55} />
             </React.Fragment>
           );
         })}

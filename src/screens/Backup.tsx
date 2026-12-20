@@ -8,7 +8,7 @@ import { random } from '../platform/random';
 import { readUri, saveExportFile, deleteTempFile } from '../platform/blobs';
 import { useApp } from '../state/AppContext';
 import { Button, Card, Header, IconButton, Screen } from '../ui/kit';
-import { colors, radius, space } from '../ui/theme';
+import { colors, fonts, radius, space, text } from '../ui/theme';
 
 export default function Backup() {
   const { vault, back, refresh, items } = useApp();
@@ -75,7 +75,7 @@ export default function Backup() {
 }
 
 const st = StyleSheet.create({
-  p: { color: colors.muted, fontSize: 15, lineHeight: 22 },
-  hint: { color: colors.faint, fontSize: 13, lineHeight: 18 },
-  input: { backgroundColor: colors.bg2, color: colors.text, borderRadius: radius.md, paddingHorizontal: space(4), paddingVertical: space(3.5), fontSize: 16, borderWidth: 1, borderColor: colors.line },
+  p: { ...text.body, fontSize: 15, lineHeight: 23 },
+  hint: { ...text.small, color: colors.faint },
+  input: { fontFamily: fonts.regular, backgroundColor: colors.bg2, color: colors.text, borderRadius: radius.md, paddingHorizontal: space(4), paddingVertical: space(3.5), fontSize: 16, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.lineStrong },
 });

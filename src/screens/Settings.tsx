@@ -5,8 +5,8 @@ import Constants from 'expo-constants';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { restore } from '../purchases';
 import { useApp } from '../state/AppContext';
-import { Card, Header, IconButton, Row, Screen } from '../ui/kit';
-import { colors, space } from '../ui/theme';
+import { Card, Header, IconButton, Row, Screen, SectionLabel } from '../ui/kit';
+import { colors, fonts, space, text } from '../ui/theme';
 import { LINKS } from '../config/links';
 import { formatBytes } from './Viewer';
 
@@ -19,7 +19,7 @@ const LOCK_OPTIONS = [
 ];
 
 function Toggle({ value, onChange, testID }: { value: boolean; onChange: (v: boolean) => void; testID?: string }) {
-  return <Switch testID={testID} value={value} onValueChange={onChange} trackColor={{ true: colors.gold, false: colors.line }} thumbColor="#fff" />;
+  return <Switch testID={testID} value={value} onValueChange={onChange} trackColor={{ true: colors.accent, false: colors.surface2 }} thumbColor={colors.text} />;
 }
 
 export default function Settings() {
@@ -71,14 +71,14 @@ export default function Settings() {
       <ScrollView contentContainerStyle={{ padding: space(4), paddingBottom: insets.bottom + space(8), gap: space(5) }}>
         <Card>
           {isPro ? (
-            <Row icon="star" title="Starlock Pro" detail="Thanks for your support. Everything is unlocked." />
+            <Row icon="star" title="Starlock Pro" detail="Thanks for your support. Everything is unlocked." last />
           ) : (
-            <Row testID="settings-upgrade" icon="star" title="Upgrade to Pro" detail="Unlimited items, videos, files, backups" onPress={() => navigate({ name: 'paywall', source: 'settings' })} />
+            <Row testID="settings-upgrade" icon="star" title="Upgrade to Pro" detail="Unlimited items, videos, files, backups" onPress={() => navigate({ name: 'paywall', source: 'settings' })} last />
           )}
         </Card>
 
         <View>
-          <Text style={st.section}>Security</Text>
+          <SectionLabel>Security</SectionLabel>
           <Card>
             <Row icon="face" title={bioName} detail={bioOk ? 'Opens this vault. Other vaults still need their pattern.' : 'Set up biometrics in your phone settings first'} right={<Toggle value={quickOn} onChange={toggleQuick} testID="toggle-quick" />} />
             <Row icon="lock" title="Auto-lock" detail={LOCK_OPTIONS.find((o) => o.s === prefs.autoLockSeconds)?.label ?? 'Immediately'} onPress={nextLock} />
@@ -88,16 +88,16 @@ export default function Settings() {
         </View>
 
         <View>
-          <Text style={st.section}>This vault</Text>
+          <SectionLabel>This vault</SectionLabel>
           <Card>
-            <Row icon="grid" title={`${items.length} item(s)`} detail={`${formatBytes(vault?.totalBytes ?? 0)} encrypted on this device`} />
+            <Row icon="grid" title={items.length === 1 ? '1 item' : `${items.length} items`} detail={`${formatBytes(vault?.totalBytes ?? 0)} encrypted on this device`} />
             <Row testID="settings-backup" icon="download" title="Encrypted backup" detail="Export or restore a password-locked backup file" onPress={() => requirePro('backup', 'settings') && navigate({ name: 'backup' })} />
-            <Row icon="trash" title="Erase this vault" danger onPress={erase} />
+            <Row icon="trash" title="Erase this vault" danger onPress={erase} last />
           </Card>
         </View>
 
         <View>
-          <Text style={st.section}>How Starlock works</Text>
+          <SectionLabel>How Starlock works</SectionLabel>
           <Card style={{ padding: space(4) }}>
             <Text style={st.p}>Every pattern you draw opens its own vault. There are no wrong patterns, and nothing on your phone shows how many vaults exist or what they hold.</Text>
             <Text style={st.p}>Files are encrypted with XChaCha20-Poly1305 using a key made from your pattern and a secret kept in your phone{'\u2019'}s secure hardware. No account, no cloud, no servers.</Text>
@@ -109,7 +109,7 @@ export default function Settings() {
           <Row icon="star" title="Restore purchases" onPress={async () => { const ok = await restore(); Alert.alert(ok ? 'Pro restored' : 'Nothing to restore'); }} />
           <Row icon="shield" title="Privacy policy" onPress={() => Linking.openURL(LINKS.privacy)} />
           <Row icon="file" title="Terms of use" onPress={() => Linking.openURL(LINKS.terms)} />
-          <Row icon="note" title="Contact support" onPress={() => Linking.openURL(LINKS.support)} />
+          <Row icon="note" title="Contact support" onPress={() => Linking.openURL(LINKS.support)} last />
         </Card>
         <Text style={st.version}>Starlock {version}</Text>
       </ScrollView>
@@ -118,7 +118,6 @@ export default function Settings() {
 }
 
 const st = StyleSheet.create({
-  section: { color: colors.muted, fontSize: 13, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginBottom: space(2), marginLeft: space(1) },
-  p: { color: colors.muted, fontSize: 14, lineHeight: 20, marginBottom: space(2) },
-  version: { color: colors.faint, fontSize: 12, textAlign: 'center' },
+  p: { ...text.small, fontSize: 14, lineHeight: 21, marginBottom: space(2) },
+  version: { ...text.small, color: colors.faint, textAlign: 'center' },
 });

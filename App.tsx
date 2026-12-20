@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { AppState, Platform, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif/400Regular';
+import { InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif/400Regular_Italic';
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppProvider, useApp } from './src/state/AppContext';
 import Onboarding from './src/screens/Onboarding';
@@ -17,7 +23,7 @@ import { loadDemo, type DemoSetup } from './src/demo';
 
 function Router() {
   const { ready, route } = useApp();
-  if (!ready) return <View style={st.splash}><Logo size={72} /></View>;
+  if (!ready) return <View style={st.splash}><Logo size={64} plain /></View>;
   switch (route.name) {
     case 'onboarding': return <Onboarding />;
     case 'lock': return <Lock />;
@@ -38,15 +44,16 @@ function PrivacyCover() {
     return () => sub.remove();
   }, []);
   if (!hidden) return null;
-  return <View style={[StyleSheet.absoluteFill, st.splash]} pointerEvents="none"><Logo size={72} /></View>;
+  return <View style={[StyleSheet.absoluteFill, st.splash]} pointerEvents="none"><Logo size={64} plain /></View>;
 }
 
 export default function App() {
   const [demo, setDemo] = useState<DemoSetup | null | undefined>(Platform.OS === 'web' ? undefined : null);
+  const [fontsReady, fontError] = useFonts({ InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic, Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
   useEffect(() => {
     if (Platform.OS === 'web') loadDemo().then(setDemo).catch((e) => { console.error('demo failed', e); setDemo(null); });
   }, []);
-  if (demo === undefined) return <View style={st.splash} />;
+  if (demo === undefined || (!fontsReady && !fontError)) return <View style={st.splash} />;
   return (
     <SafeAreaProvider>
       <AppProvider initial={demo ?? undefined}>

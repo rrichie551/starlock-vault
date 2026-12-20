@@ -4,7 +4,7 @@ import { colors } from './theme';
 
 export type IconName =
   | 'lock' | 'plus' | 'gear' | 'image' | 'video' | 'file' | 'note' | 'trash' | 'share' | 'back'
-  | 'close' | 'check' | 'star' | 'shield' | 'face' | 'download' | 'upload' | 'camera' | 'eyeoff' | 'grid' | 'edit';
+  | 'close' | 'check' | 'star' | 'shield' | 'face' | 'download' | 'upload' | 'camera' | 'eyeoff' | 'grid' | 'edit' | 'chevron';
 
 const P: Record<IconName, string> = {
   lock: 'M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z',
@@ -28,24 +28,25 @@ const P: Record<IconName, string> = {
   eyeoff: 'M3 3l18 18M10.6 6.1A10 10 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.6 6.6C4 8.2 2.5 12 2.5 12s3.5 6 9.5 6a9.6 9.6 0 0 0 4.4-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2',
   grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   edit: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
+  chevron: 'M9 5l7 7-7 7',
 };
 
 export function Icon({ name, size = 22, color = colors.text, fill }: { name: IconName; size?: number; color?: string; fill?: string }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
-      <Path d={P[name]} stroke={color} strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" fill={fill ?? 'none'} />
+      <Path d={P[name]} stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" fill={fill ?? 'none'} />
     </Svg>
   );
 }
 
-/** The Starlock mark: a four-point star inside a keyhole-shaped shield of dots. */
-export function Logo({ size = 64 }: { size?: number }) {
+/** The Starlock mark: a four-point star where a drawn line crosses a field of dots. */
+export function Logo({ size = 64, plain }: { size?: number; plain?: boolean }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 64 64">
-      <Rect x={0} y={0} width={64} height={64} rx={16} fill={colors.surface2} />
-      {[16, 32, 48].map((x) => [16, 32, 48].map((y) => <Circle key={`${x}-${y}`} cx={x} cy={y} r={2.6} fill={colors.faint} />))}
-      <Path d="M16 48 L32 32 L48 16" stroke={colors.gold} strokeWidth={3} strokeLinecap="round" />
-      <Path d="M32 18 L35 29 L46 32 L35 35 L32 46 L29 35 L18 32 L29 29 Z" fill={colors.gold} />
+      {plain ? null : <Rect x={0} y={0} width={64} height={64} rx={18} fill={colors.surface2} />}
+      {[18, 32, 46].map((x) => [18, 32, 46].map((y) => (x === 32 && y === 32 ? null : <Circle key={`${x}-${y}`} cx={x} cy={y} r={1.8} fill={colors.faint} />)))}
+      <Path d="M18 46 L46 18" stroke={colors.accent} strokeWidth={1.6} strokeLinecap="round" opacity={0.7} />
+      <Path d="M32 21 L34.2 29.8 L43 32 L34.2 34.2 L32 43 L29.8 34.2 L21 32 L29.8 29.8 Z" fill={colors.accent} />
     </Svg>
   );
 }

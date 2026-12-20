@@ -9,7 +9,7 @@ import { shareDecrypted } from '../platform/media';
 import { useApp } from '../state/AppContext';
 import { Button, Header, IconButton, Screen } from '../ui/kit';
 import { Icon } from '../ui/Icon';
-import { colors, space } from '../ui/theme';
+import { colors, fonts, space, text } from '../ui/theme';
 
 export function formatBytes(n: number) {
   if (n < 1024) return `${n} B`;
@@ -85,7 +85,7 @@ export default function Viewer({ id }: { id: string }) {
           src ? <VideoPane uri={src} /> : <ActivityIndicator style={{ flex: 1 }} color={colors.gold} />
         ) : (
           <View style={st.file}>
-            <View style={st.fileIcon}><Icon name="file" size={44} color={colors.gold} /></View>
+            <View style={st.fileIcon}><Icon name="file" size={36} color={colors.accent} /></View>
             <Text style={st.fileName}>{item.name}</Text>
             <Text style={st.fileMeta}>{formatBytes(item.size)} · added {new Date(item.createdAt).toLocaleDateString()}</Text>
             <View style={{ alignSelf: 'stretch', marginTop: space(6) }}>
@@ -101,8 +101,8 @@ export default function Viewer({ id }: { id: string }) {
 
 const st = StyleSheet.create({
   file: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space(8), gap: space(2) },
-  fileIcon: { width: 96, height: 96, borderRadius: 28, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', marginBottom: space(3) },
-  fileName: { color: colors.text, fontSize: 20, fontWeight: '700', textAlign: 'center' },
-  fileMeta: { color: colors.muted, fontSize: 14 },
-  fileHint: { color: colors.faint, fontSize: 13, textAlign: 'center', marginTop: space(3) },
+  fileIcon: { width: 88, height: 88, borderRadius: 26, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.lineStrong, alignItems: 'center', justifyContent: 'center', marginBottom: space(4) },
+  fileName: { fontFamily: fonts.serif, color: colors.text, fontSize: 28, textAlign: 'center' },
+  fileMeta: { ...text.small },
+  fileHint: { ...text.small, color: colors.faint, textAlign: 'center', marginTop: space(3) },
 });

@@ -13,6 +13,9 @@ concurrency:
 env:
   EXPO_PUBLIC_E2E: '1'
 
+permissions:
+  contents: write
+
 jobs:
   unit:
     name: TypeScript and unit tests
@@ -84,12 +87,16 @@ jobs:
           script: |
             adb install -r apk/app-release.apk
             mkdir -p shots
-            maestro test .maestro/smoke.yaml --test-output-dir shots --format junit --output shots/report.xml || (adb logcat -d | grep -iE "ReactNativeJS|AndroidRuntime|FATAL" | tail -200; exit 1)
+            maestro test .maestro/smoke.yaml --test-output-dir shots --format junit --output shots/report.xml || (maestro hierarchy | grep -E '"(resource-id|text|accessibilityText)"' | head -80; adb logcat -d | grep -iE "ReactNativeJS|AndroidRuntime|FATAL|starlock" | tail -120; adb exec-out screencap -p > shots/failure.png; exit 1)
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: android-${{ matrix.profile }}-results
           path: shots
+      - if: always()
+        name: Publish screenshots to the ci-results branch
+        env: { DEST: "android-${{ matrix.profile }}", GITHUB_TOKEN: "${{ github.token }}" }
+        run: bash .github/publish-shots.sh
 
   ios-simulator:
     name: iOS simulators (iPhone SE, iPhone 16 Pro Max, iPad)
@@ -132,7 +139,9 @@ jobs:
             xcrun simctl install "$UDID" "$APP"
             if ! maestro --device "$UDID" test .maestro/smoke.yaml --test-output-dir "shots/$TYPE"; then
               echo "::error::Flow failed on $TYPE"; status=1
+              maestro --device "$UDID" hierarchy | grep -E '"(resource-id|text|accessibilityText|identifier)"' | head -80 || true
               xcrun simctl spawn "$UDID" log show --last 3m --predicate 'process == "Starlock"' | tail -150 || true
+              xcrun simctl io "$UDID" screenshot "shots/$TYPE/failure.png" || true
             fi
             xcrun simctl io "$UDID" screenshot "shots/$TYPE/final.png" || true
             xcrun simctl shutdown "$UDID"
@@ -143,3 +152,7 @@ jobs:
         with:
           name: ios-results
           path: shots
+      - if: always()
+        name: Publish screenshots to the ci-results branch
+        env: { DEST: ios, GITHUB_TOKEN: "${{ github.token }}" }
+        run: bash .github/publish-shots.sh

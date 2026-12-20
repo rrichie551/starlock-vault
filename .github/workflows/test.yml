@@ -83,8 +83,12 @@ jobs:
           target: google_apis
           profile: ${{ matrix.profile }}
           disable-animations: true
+          cores: 4
+          ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
+            adb shell settings put global hide_error_dialogs 1
+            sleep 40
             adb install -r apk/app-release.apk
             mkdir -p shots
             maestro test .maestro/smoke.yaml --test-output-dir shots --format junit --output shots/report.xml || (maestro hierarchy | grep -E '"(resource-id|text|accessibilityText)"' | head -80; adb logcat -d | grep -iE "ReactNativeJS|AndroidRuntime|FATAL|starlock" | tail -120; adb exec-out screencap -p > shots/failure.png; exit 1)

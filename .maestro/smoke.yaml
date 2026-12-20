@@ -5,6 +5,7 @@ appId: com.starlockvault.app
 - launchApp:
     clearState: true
     clearKeychain: true
+- runFlow: dismiss-anr.yaml
 - extendedWaitUntil:
     visible:
       id: "onboarding-next"
@@ -18,6 +19,7 @@ appId: com.starlockvault.app
     id: "onboarding-next"
 - assertVisible: "Draw your pattern"
 - takeScreenshot: 02-draw-pattern
+- runFlow: dismiss-anr.yaml
 # Row 2 of the grid: dots 4-7 (sliding over a row picks up every dot on it)
 - swipe:
     from:
@@ -62,6 +64,7 @@ appId: com.starlockvault.app
     id: "lock-pad"
 - assertNotVisible: "Bank codes"
 - takeScreenshot: 06-lock
+- runFlow: dismiss-anr.yaml
 # A different pattern (row 3: dots 8-11) opens a separate, empty vault
 - swipe:
     from:
@@ -100,6 +103,10 @@ appId: com.starlockvault.app
       id: "paywall-buy"
     timeout: 10000
 - takeScreenshot: 08-paywall
+- scrollUntilVisible:
+    element:
+      id: "plan-annual"
+    direction: DOWN
 - tapOn:
     id: "plan-annual"
 - assertVisible: "Continue with Yearly"

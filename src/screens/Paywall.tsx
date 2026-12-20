@@ -35,6 +35,7 @@ export default function Paywall({ feature, source }: { feature?: ProFeature; sou
   const { plans, back, isPro, setPrefs } = useApp();
   const insets = useSafeAreaInsets();
   const compact = useWindowDimensions().height < 760;
+  const tiny = useWindowDimensions().height < 680;
   const sorted = [...plans].sort((a, b) => ['lifetime', 'annual', 'weekly'].indexOf(a.kind) - ['lifetime', 'annual', 'weekly'].indexOf(b.kind));
   const [pick, setPick] = useState<PlanKind>('lifetime');
   const [busy, setBusy] = useState(false);
@@ -79,24 +80,35 @@ export default function Paywall({ feature, source }: { feature?: ProFeature; sou
         <View style={{ alignItems: 'center' }}>
           {compact ? null : <Logo size={64} />}
           <Text style={[st.kicker, compact && { marginTop: 0 }]}>STARLOCK PRO</Text>
-          <Text style={st.title} testID="paywall-title">{(feature && HEADLINE[feature]) || 'Everything private, all in one place'}</Text>
+          <Text style={[st.title, tiny && { fontSize: 22 }]} testID="paywall-title">{(feature && HEADLINE[feature]) || 'Everything private, all in one place'}</Text>
         </View>
-        <View style={[st.features, compact && { marginVertical: space(4), gap: space(2) }]}>
-          {PRO_FEATURES.map((f) => (
-            <View key={f.key} style={st.feature}>
-              <View style={[st.check, f.key === feature && { backgroundColor: colors.gold }]}><Icon name="check" size={16} color={f.key === feature ? '#1A1300' : colors.gold} /></View>
-              <View style={{ flex: 1 }}>
-                <Text style={st.fTitle}>{f.title}</Text>
-                {compact ? null : <Text style={st.fDetail}>{f.detail}</Text>}
+        {compact ? (
+          <View style={st.chips}>
+            {PRO_FEATURES.map((f) => (
+              <View key={f.key} style={[st.chip, f.key === feature && { borderColor: colors.gold }]}>
+                <Icon name="check" size={14} color={colors.gold} />
+                <Text style={st.chipText}>{f.title}</Text>
               </View>
-            </View>
-          ))}
-        </View>
+            ))}
+          </View>
+        ) : (
+          <View style={st.features}>
+            {PRO_FEATURES.map((f) => (
+              <View key={f.key} style={st.feature}>
+                <View style={[st.check, f.key === feature && { backgroundColor: colors.gold }]}><Icon name="check" size={16} color={f.key === feature ? '#1A1300' : colors.gold} /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={st.fTitle}>{f.title}</Text>
+                  <Text style={st.fDetail}>{f.detail}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
+        )}
         <View style={{ gap: space(3) }}>
           {sorted.map((p) => {
             const on = p.kind === pick;
             return (
-              <Pressable key={p.kind} testID={`plan-${p.kind}`} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setPick(p.kind)} style={[st.plan, on && st.planOn]}>
+              <Pressable key={p.kind} testID={`plan-${p.kind}`} accessibilityRole="radio" accessibilityState={{ selected: on }} onPress={() => setPick(p.kind)} style={[st.plan, on && st.planOn, tiny && { paddingVertical: space(3) }]}>
                 <View style={[st.radio, on && st.radioOn]}>{on ? <View style={st.radioDot} /> : null}</View>
                 <View style={{ flex: 1 }}>
                   <Text style={st.planName}>{planLabel(p.kind)}</Text>
@@ -132,6 +144,9 @@ const st = StyleSheet.create({
   kicker: { color: colors.gold, fontSize: 13, fontWeight: '800', letterSpacing: 2, marginTop: space(4) },
   title: { color: colors.text, fontSize: 28, fontWeight: '800', textAlign: 'center', letterSpacing: -0.5, marginTop: space(2) },
   features: { marginVertical: space(6), gap: space(3) },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2), justifyContent: 'center', marginVertical: space(4) },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 14, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.surface },
+  chipText: { color: colors.text, fontSize: 13, fontWeight: '600' },
   feature: { flexDirection: 'row', gap: space(3), alignItems: 'center' },
   check: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' },
   fTitle: { color: colors.text, fontSize: 16, fontWeight: '600' },

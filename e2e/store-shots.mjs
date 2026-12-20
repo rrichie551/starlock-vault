@@ -47,6 +47,13 @@ async function captureRaw(w, h, dpr, tag) {
   }
 }
 
+const fontCss = (() => {
+  const f = (pkg, file) => fs.readFileSync(new URL(`../node_modules/@expo-google-fonts/${pkg}/${file}`, import.meta.url)).toString('base64');
+  return `@font-face{font-family:Serif;src:url(data:font/ttf;base64,${f('instrument-serif', '400Regular/InstrumentSerif_400Regular.ttf')})}
+@font-face{font-family:SerifI;src:url(data:font/ttf;base64,${f('instrument-serif', '400Regular_Italic/InstrumentSerif_400Regular_Italic.ttf')})}
+@font-face{font-family:Inter;src:url(data:font/ttf;base64,${f('inter', '400Regular/Inter_400Regular.ttf')})}`;
+})();
+
 async function compose(W, H, tag, outDir, phoneW) {
   const base = Math.min(W, H * 0.5);
   fs.mkdirSync(outDir, { recursive: true });
@@ -54,12 +61,12 @@ async function compose(W, H, tag, outDir, phoneW) {
   for (const s of SHOTS) {
     const img = fs.readFileSync(`${raw}/${tag}-${s.id}.png`).toString('base64');
     const fw = phoneW; // frame width in px
-    const html = `<html><body style="margin:0;width:${W}px;height:${H}px;overflow:hidden;background:radial-gradient(circle at 25% 8%,#2C3880,#101836 45%,#070B19);font-family:Inter,'Helvetica Neue',Helvetica,Arial,sans-serif">
+    const html = `<html><head><style>${fontCss}</style></head><body style="margin:0;width:${W}px;height:${H}px;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#2A2620,#14140F 48%,#0B0B0C);font-family:Inter,sans-serif">
       <div style="padding:${Math.round(H * 0.055)}px ${Math.round(W * 0.08)}px 0;text-align:center">
-        <div style="color:#F3F5FF;font-weight:800;font-size:${Math.round(base * 0.078)}px;line-height:1.08;letter-spacing:-1px">${s.title}</div>
-        <div style="color:#B4BCE0;font-size:${Math.round(base * 0.036)}px;line-height:1.35;margin-top:${Math.round(H * 0.014)}px">${s.sub}</div>
+        <div style="color:#F3EFE7;font-family:Serif;font-size:${Math.round(base * 0.095)}px;line-height:1.02;letter-spacing:-1px">${s.title.replace(/<br\/>(.*)$/, '<br/><span style="font-family:SerifI;color:#E8D3A6">$1</span>')}</div>
+        <div style="color:#A39E94;font-size:${Math.round(base * 0.036)}px;line-height:1.35;margin-top:${Math.round(H * 0.014)}px">${s.sub}</div>
       </div>
-      <div style="position:absolute;left:50%;transform:translateX(-50%);top:${Math.round(H * (W / H > 0.6 ? 0.235 : 0.25))}px;width:${fw}px;border-radius:${Math.round(fw * 0.11)}px;padding:${Math.round(fw * 0.028)}px;background:#1B2142;box-shadow:0 40px 120px rgba(0,0,0,.6), inset 0 0 0 3px #39427A">
+      <div style="position:absolute;left:50%;transform:translateX(-50%);top:${Math.round(H * (W / H > 0.6 ? 0.235 : 0.25))}px;width:${fw}px;border-radius:${Math.round(fw * 0.11)}px;padding:${Math.round(fw * 0.028)}px;background:#1A1A1C;box-shadow:0 50px 140px rgba(0,0,0,.65), inset 0 0 0 2px rgba(243,239,231,.14)">
         <img src="data:image/png;base64,${img}" style="width:100%;display:block;border-radius:${Math.round(fw * 0.085)}px"/>
       </div></body></html>`;
     await page.setContent(html, { waitUntil: 'load' });

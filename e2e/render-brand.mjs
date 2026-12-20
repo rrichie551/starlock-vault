@@ -19,15 +19,15 @@ await shot(full(48), 48, 48, `${root}/assets/favicon.png`);
 const mark = svg.replace(/<rect width="1024" height="1024" fill="url\(#bg\)"\/>/, '');
 const fg = mark.replace('<svg ', '<svg width="1024" height="1024" style="transform:scale(0.62);transform-origin:center" ');
 await shot(`<div style="width:1024px;height:1024px">${fg}</div>`, 1024, 1024, `${root}/assets/android-icon-foreground.png`, true);
-await shot(`<div style="width:1024px;height:1024px;background:radial-gradient(circle at 30% 20%,#26306A,#121A3C 55%,#070B19)"></div>`, 1024, 1024, `${root}/assets/android-icon-background.png`);
+await shot(`<div style="width:1024px;height:1024px;background:radial-gradient(circle at 30% 20%,#2B2822,#151513 55%,#0B0B0C)"></div>`, 1024, 1024, `${root}/assets/android-icon-background.png`);
 const mono = fg.replace(/url\(#gold\)/g, '#000').replace(/#5B6596/g, '#000');
 await shot(`<div style="width:1024px;height:1024px">${mono}</div>`, 1024, 1024, `${root}/assets/android-icon-monochrome.png`, true);
 await shot(`<div style="width:1024px;height:1024px">${mark.replace('<svg ', '<svg width="1024" height="1024" ')}</div>`, 1024, 1024, `${root}/assets/splash-icon.png`, true);
 // Play feature graphic 1024x500
-await shot(`<div style="width:1024px;height:500px;background:radial-gradient(circle at 20% 10%,#2A3577,#0E1534 55%,#070B19);display:flex;align-items:center;gap:56px;padding:0 72px;box-sizing:border-box;font-family:Inter,Helvetica,Arial,sans-serif">
+await shot(`<div style="width:1024px;height:500px;background:radial-gradient(ellipse at 30% 0%,#2A2620,#14140F 55%,#0B0B0C);display:flex;align-items:center;gap:56px;padding:0 72px;box-sizing:border-box;font-family:Inter,Helvetica,Arial,sans-serif">
   <div style="width:260px;height:260px;border-radius:58px;overflow:hidden;flex:none;box-shadow:0 30px 80px rgba(0,0,0,.5)">${svg.replace('<svg ', '<svg width="260" height="260" ')}</div>
-  <div><div style="color:#F6C453;font-weight:800;letter-spacing:6px;font-size:22px">STARLOCK</div>
-  <div style="color:#F3F5FF;font-weight:800;font-size:56px;line-height:1.05;margin-top:14px">Draw a pattern.<br/>Open a vault.</div>
-  <div style="color:#A3ACD1;font-size:24px;margin-top:18px">Private photos, videos and files, encrypted on your phone.</div></div></div>`, 1024, 500, `${root}/store/google-play/feature-graphic-1024x500.png`);
+  <div><div style="color:#E8D3A6;letter-spacing:6px;font-size:18px">STARLOCK</div>
+  <div style="color:#F3EFE7;font-family:Georgia,serif;font-size:60px;line-height:1.02;margin-top:14px">Draw a pattern.<br/><i style="color:#E8D3A6">Open a vault.</i></div>
+  <div style="color:#A39E94;font-size:22px;margin-top:18px">Private photos, videos and files, encrypted on your phone.</div></div></div>`, 1024, 500, `${root}/store/google-play/feature-graphic-1024x500.png`);
 await b.close();
 console.log('brand assets written');

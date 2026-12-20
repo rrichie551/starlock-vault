@@ -118,7 +118,8 @@ jobs:
           set -o pipefail
           xcodebuild -workspace ios/Starlock.xcworkspace -scheme Starlock -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build \
-            CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 build | tail -40
+            CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1 || { grep -nE "error:|Error|failed|FAILED" xcodebuild.log | grep -v "^.*note:" | head -60; tail -60 xcodebuild.log; exit 1; }
+          tail -5 xcodebuild.log
       - name: Install Maestro
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash

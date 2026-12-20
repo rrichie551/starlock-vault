@@ -39,3 +39,13 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Starlock
+dist-web/
+dist-shots/
+e2e/node_modules/
+.env
+ios/
+android/
+e2e/node_modules/
+store/raw/

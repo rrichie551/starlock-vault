@@ -15,7 +15,7 @@ const page = await browser.newPage();
 
 const SHOTS = [
   { id: '1-lock', q: 'demo=lock', title: 'Draw a pattern.<br/>Open a vault.', sub: 'Your private photos and files, locked behind a pattern only you know.', draw: [12, 9, 6, 3, 7, 11] },
-  { id: '2-vault', q: 'demo=vault&count=24', title: 'Every pattern is<br/>its own vault', sub: 'No wrong patterns, so nobody can tell what you keep, or how much.' },
+  { id: '2-vault', q: 'demo=vault&count=48&pro=1', title: 'Every pattern is<br/>its own vault', sub: 'No wrong patterns, so nobody can tell what you keep, or how much.' },
   { id: '3-add', q: 'demo=vault&pro=1', title: 'Photos, videos,<br/>files and notes', sub: 'Everything is encrypted before it is saved.', click: 'add-button' },
   { id: '4-id', q: 'demo=viewer&item=id', title: 'Get your IDs off<br/>your camera roll', sub: 'Passports, cards and documents, out of Photos and out of sight.' },
   { id: '5-note', q: 'demo=note', title: 'Seed phrases and<br/>passwords, sealed', sub: 'Secure notes for the things you can never lose.' },

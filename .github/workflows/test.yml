@@ -112,10 +112,12 @@ jobs:
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
-      - name: Use the newest Xcode (Expo SDK 58 needs Xcode 26 / Swift 6.2)
+      - name: Use Xcode 26.2 (Expo SDK 58 needs Xcode 26 / Swift 6.2)
         run: |
           ls -d /Applications/Xcode*.app
-          XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          # 26.3's Swift compiler rejects a concurrency pattern in expo-modules-jsi 58.0.24, so use 26.2.
+          XC=$(ls -d /Applications/Xcode_26.2*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$XC" ] || XC=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
           if [ -z "$XC" ]; then echo "::error::No Xcode 26 on this runner"; exit 1; fi
           sudo xcode-select -s "$XC"
           xcodebuild -version

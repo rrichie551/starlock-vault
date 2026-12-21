@@ -47,6 +47,7 @@ appId: com.starlockvault.app
 - tapOn:
     id: "note-title"
 - inputText: "Bank codes"
+- hideKeyboard
 - tapOn:
     id: "note-body"
 - inputText: "backup 1234"

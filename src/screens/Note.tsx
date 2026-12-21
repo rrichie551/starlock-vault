@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { canAdd, fromUtf8, utf8 } from '../core';
@@ -13,6 +13,7 @@ export default function Note({ id }: { id?: string }) {
   const [title, setTitle] = useState(existing?.name ?? '');
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
+  const bodyRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
     if (vault && existing) vault.readItem(existing.id).then((b) => setText(fromUtf8(b))).catch(() => undefined);
@@ -57,8 +58,24 @@ export default function Note({ id }: { id?: string }) {
           right={existing ? <IconButton name="trash" label="Delete note" color={colors.danger} onPress={remove} /> : undefined}
         />
         <View style={{ flex: 1, paddingHorizontal: space(5), gap: space(3) }}>
-          <TextInput testID="note-title" placeholder="Title" placeholderTextColor={colors.faint} value={title} onChangeText={setTitle} style={st.title} maxLength={200} />
           <TextInput
+            testID="note-title"
+            placeholder="Title"
+            placeholderTextColor={colors.faint}
+            value={title}
+            onChangeText={setTitle}
+            style={st.title}
+            maxLength={200}
+            autoCorrect={false}
+            spellCheck={false}
+            autoComplete="off"
+            importantForAutofill="no"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => bodyRef.current?.focus()}
+          />
+          <TextInput
+            ref={bodyRef}
             testID="note-body"
             placeholder="Passwords, recovery codes, seed phrases, anything private"
             placeholderTextColor={colors.faint}

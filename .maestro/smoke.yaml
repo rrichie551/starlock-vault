@@ -47,11 +47,21 @@ appId: com.starlockvault.app
 - tapOn:
     id: "note-title"
 - inputText: "Bank codes"
-- hideKeyboard
+# iOS keeps the body and Save above the keyboard (KeyboardAvoidingView), and Maestro's
+# hideKeyboard is unreliable there, so only Android hides it.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - tapOn:
     id: "note-body"
 - inputText: "backup 1234"
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - tapOn:
     id: "note-save"
 - extendedWaitUntil:

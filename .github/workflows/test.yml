@@ -105,7 +105,7 @@ jobs:
   ios-simulator:
     name: iOS simulators (iPhone SE, iPhone 16 Pro Max, iPad)
     runs-on: macos-15
-    timeout-minutes: 75
+    timeout-minutes: 100
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -146,8 +146,13 @@ jobs:
           echo "Runtime: $RUNTIME"
           mkdir -p shots
           status=0
-          for TYPE in iPhone-SE-3rd-generation iPhone-16-Pro-Max iPad-Pro-13-inch-M4; do
-            UDID=$(xcrun simctl create "$TYPE" "com.apple.CoreSimulator.SimDeviceType.$TYPE" "$RUNTIME" || true)
+          # The newest 13-inch iPad Pro this Xcode knows (its id changes with each chip generation).
+          IPAD=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.name | test("^iPad Pro 13")) | .identifier] | last // empty')
+          [ -n "$IPAD" ] || IPAD=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.name | test("^iPad")) | .identifier] | last // empty')
+          echo "iPad type: $IPAD"
+          for ID in com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro-Max "$IPAD"; do
+            TYPE=${ID##*.}
+            UDID=$(xcrun simctl create "$TYPE" "$ID" "$RUNTIME" || true)
             if [ -z "$UDID" ]; then echo "::warning::Device type $TYPE not available"; continue; fi
             xcrun simctl boot "$UDID"
             xcrun simctl bootstatus "$UDID" -b

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AppState, Platform, StyleSheet, View } from 'react-native';
+import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
 import { InstrumentSerif_400Regular } from '@expo-google-fonts/instrument-serif/400Regular';
@@ -18,11 +18,22 @@ import Settings from './src/screens/Settings';
 import Paywall from './src/screens/Paywall';
 import Backup from './src/screens/Backup';
 import { Logo } from './src/ui/Icon';
-import { colors } from './src/ui/theme';
+import { colors, text as typo } from './src/ui/theme';
+import { Button } from './src/ui/kit';
 import { loadDemo, type DemoSetup } from './src/demo';
 
 function Router() {
-  const { ready, route } = useApp();
+  const { ready, route, bootError, retryBoot } = useApp();
+  if (bootError) {
+    return (
+      <View style={[st.splash, { padding: 32, gap: 16 }]} testID="boot-error">
+        <Logo size={48} plain />
+        <Text style={[typo.heading, { textAlign: 'center' }]}>Starlock couldn’t reach this phone’s secure storage.</Text>
+        <Text style={[typo.small, { textAlign: 'center' }]}>Nothing was changed. Try again, or restart the phone if this keeps happening.</Text>
+        <Button title="Try again" onPress={retryBoot} testID="boot-retry" />
+      </View>
+    );
+  }
   if (!ready) return <View style={st.splash}><Logo size={64} plain /></View>;
   switch (route.name) {
     case 'onboarding': return <Onboarding />;

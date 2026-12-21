@@ -25,6 +25,8 @@ export type Route =
 
 type Ctx = {
   ready: boolean;
+  bootError: string | null;
+  retryBoot: () => void;
   route: Route;
   prefs: Prefs;
   isPro: boolean;
@@ -57,6 +59,8 @@ export function useApp() {
 
 export function AppProvider({ children, initial }: { children: React.ReactNode; initial?: { vault?: Vault; route?: Route; isPro?: boolean; prefs?: Partial<Prefs> } }) {
   const [ready, setReady] = useState(false);
+  const [bootError, setBootError] = useState<string | null>(null);
+  const [bootTry, setBootTry] = useState(0);
   const [stack, setStack] = useState<Route[]>([initial?.route ?? { name: 'lock' }]);
   const [prefs, setPrefsState] = useState<Prefs>({ ...DEFAULT_PREFS, ...initial?.prefs });
   const [isPro, setIsPro] = useState(initial?.isPro ?? false);
@@ -88,7 +92,14 @@ export function AppProvider({ children, initial }: { children: React.ReactNode; 
     let alive = true;
     (async () => {
       cleanupTemp();
-      device.current = await loadOrCreateDeviceSecrets(secretStore, random);
+      try {
+        device.current = await loadOrCreateDeviceSecrets(secretStore, random);
+      } catch (e) {
+        console.error('secure storage unavailable', e);
+        if (alive) setBootError(e instanceof Error ? e.message : String(e));
+        return;
+      }
+      if (alive) setBootError(null);
       const loaded = { ...(await loadPrefs()), ...initial?.prefs };
       const now = Date.now();
       const next = { ...loaded, firstOpenAt: loaded.firstOpenAt || now, opens: loaded.opens + 1 };
@@ -101,14 +112,16 @@ export function AppProvider({ children, initial }: { children: React.ReactNode; 
       await initPurchases();
       if (initial?.isPro === undefined) setIsPro(await getIsPro());
       setPlans(await getPlans());
-    })();
+    })().catch((e) => console.error('boot failed', e));
     const off = onProChange(setIsPro);
     return () => {
       alive = false;
       off();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [bootTry]);
+
+  const retryBoot = useCallback(() => setBootTry((n) => n + 1), []);
 
   const navigate = useCallback((r: Route) => setStack((st) => [...st, r]), []);
   const back = useCallback(() => setStack((st) => (st.length > 1 ? st.slice(0, -1) : st)), []);
@@ -259,9 +272,9 @@ export function AppProvider({ children, initial }: { children: React.ReactNode; 
   }, [isPro, navigate]);
 
   const value = useMemo<Ctx>(() => ({
-    ready, route, prefs, isPro, plans, vault, items, opening, quickOn, importing,
+    ready, bootError, retryBoot, route, prefs, isPro, plans, vault, items, opening, quickOn, importing,
     navigate, back, setPrefs, openWithPattern, openWithQuick, lock, refresh, importPicked, requirePro, setQuick, setIsPro,
-  }), [ready, route, prefs, isPro, plans, vault, items, opening, quickOn, importing, navigate, back, setPrefs, openWithPattern, openWithQuick, lock, refresh, importPicked, requirePro, setQuick]);
+  }), [ready, bootError, retryBoot, route, prefs, isPro, plans, vault, items, opening, quickOn, importing, navigate, back, setPrefs, openWithPattern, openWithQuick, lock, refresh, importPicked, requirePro, setQuick]);
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

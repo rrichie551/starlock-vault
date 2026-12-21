@@ -127,11 +127,12 @@ jobs:
         working-directory: ios
         run: pod install --repo-update
       - name: Build for simulator (Release)
+        # Ad-hoc signed ("-"): an unsigned simulator app has no keychain access, so secure storage fails.
         run: |
           set -o pipefail
           xcodebuild -workspace ios/Starlock.xcworkspace -scheme Starlock -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath ios/build \
-            CODE_SIGNING_ALLOWED=NO build > xcodebuild.log 2>&1 || { grep -nE -A12 "error:|FAILED" xcodebuild.log | grep -v "note:" | head -120; tail -60 xcodebuild.log; exit 1; }
+            CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= build > xcodebuild.log 2>&1 || { grep -nE -A12 "error:|FAILED" xcodebuild.log | grep -v "note:" | head -120; tail -60 xcodebuild.log; exit 1; }
           tail -5 xcodebuild.log
       - name: Install Maestro
         run: |
